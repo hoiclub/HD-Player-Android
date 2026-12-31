@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">HD Player</string>
+    <string name="nav_library">Thư viện</string>
+    <string name="nav_playlists">Danh sách</string>
+    <string name="nav_lan">Mạng LAN</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="action_add_video">Thêm video</string>
+    <string name="action_add_folder">Quét thư mục</string>
+    <string name="action_pick_file">Chọn tệp</string>
+    <string name="action_play">Phát</string>
+    <string name="action_pause">Tạm dừng</string>
+    <string name="action_pip">Cửa sổ nổi PiP</string>
+    <string name="action_rotate">Xoay màn hình</string>
+    <string name="action_resize">Kích cỡ</string>
+    <string name="action_speed">Tốc độ</string>
+    <string name="action_loop_ab">Lặp A-B</string>
+    <string name="action_subtitles">Phụ đề</string>
+    <string name="live_ai_subtitles">Phụ đề AI trực tiếp</string>
+    <string name="empty_library_title">Chưa có video nào</string>
+    <string name="empty_library_desc">Chọn video từ bộ nhớ máy hoặc cấp quyền truy cập thư mục để xem và quản lý đa định dạng.</string>
+    <string name="empty_playlists_title">Chưa có danh sách phát</string>
+    <string name="empty_playlists_desc">Tạo danh sách phát cá nhân để sắp xếp và xem liên tục các video yêu thích.</string>
+    <string name="lan_scan_button">Quét mạng LAN</string>
+    <string name="lan_add_server">Thêm máy chủ LAN</string>
+    <string name="notification_channel_music_name">Phát nhạc nền</string>
+    <string name="notification_channel_music_desc">Điều khiển phát nhạc khi tắt màn hình hoặc chạy nền</string>
+    <string name="music_playback_notification_subtitle">Đang phát nhạc</string>
+    <string name="action_previous_track">Bài trước</string>
+    <string name="action_next_track">Bài tiếp</string>
+    <string name="action_stop">Dừng</string>
+</resources>

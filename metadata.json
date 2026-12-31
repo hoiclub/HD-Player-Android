@@ -1,0 +1,6 @@
+{
+  "name": "HD Player",
+  "description": "Trình phát video đa định dạng hỗ trợ phụ đề trực tiếp từ lời nói, mạng LAN, danh sách phát cá nhân, PiP và giao diện tối.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

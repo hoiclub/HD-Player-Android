@@ -1,11 +1,47 @@
-<div align="center">
+# HD Player (Android)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Trình phát video & nhạc đa định dạng cho Android (Kotlin + Jetpack Compose + Media3 + FFmpeg `nextlib-media3ext`).
 
-  <h1>Built with AI Studio</h2>
+## Tính năng chính
+- **Phát đa định dạng Video & Nhạc** nhờ nhân giải mã phần cứng kết hợp bộ codec phần mềm **FFmpeg (`libavcodec`, `libavformat`, `libswscale`, `libswresample`, `libass`)**:
+  - Video: MP4, MKV, WebM, AVI, DivX/Xvid, FLV, MOV, 3GP, TS, M2TS/MTS, MPG/MPEG/VOB, WMV/ASF, RM/RMVB, OGV/OGM, MXF, DV, SWF, BIK, WTV, H.264/HEVC/AV1/VP9/MPEG-2...
+  - Nhạc: MP3, FLAC, M4A, ALAC, AAC, WAV, OGG, Opus, WMA, AMR, AIFF, MKA, AC3, E-AC3, DTS, TrueHD, APE, WavPack, DSF, CAF, MIDI...
+  - Streaming: HLS (`.m3u8`), DASH (`.mpd`), SmoothStreaming (`.ism`), RTSP.
+- **Tự động nhận diện định dạng thật** bằng magic-bytes khi tệp bị đổi sai đuôi và tự động chuyển sang FFmpeg khi gặp lỗi giải mã hoặc đóng gói.
+- **Nghe nhạc khi tắt màn hình** có thể bật/tắt ngay trên màn hình phát nhạc, bảng tùy chọn hoặc trong Cài đặt.
+- **Phụ đề & Dịch Offline** (ML Kit On-Device), mạng LAN (SMB / DLNA / WebDAV / HTTP) hỗ trợ sao chép về thiết bị, PiP, làm nét & mịn video.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Đẩy dự án lên GitHub
+Mở terminal tại thư mục dự án và chạy:
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+```bash
+git init
+git add .
+git commit -m "Initial commit: HD Player with FFmpeg codecs"
+git branch -M main
+git remote add origin https://github.com/<tai-khoan>/<ten-repo>.git
+git push -u origin main
+```
 
-</div>
+> Lưu ý: Các tệp bí mật và keystore (`debug.keystore`, `debug.keystore.base64`, `*.jks`, `.env`) đã được đưa vào `.gitignore` để không bị đẩy lên GitHub.
+
+## Đóng gói & Cài đặt APK
+
+### Cách 1: Tự động qua GitHub Actions
+Sau khi đẩy code lên GitHub:
+1. Vào tab **Actions** trên repo GitHub.
+2. Chọn lần chạy mới nhất của **Build Android APK**.
+3. Tải file **HD-Player-debug-apk** về và cài đặt file `app-debug.apk` lên điện thoại Android.
+
+*(Tùy chọn build bản Release đã ký)*: Thêm 3 Secrets trong **Settings → Secrets and variables → Actions**:
+- `KEYSTORE_BASE64`: nội dung base64 của file `.jks`
+- `STORE_PASSWORD`: mật khẩu keystore
+- `KEY_PASSWORD`: mật khẩu khóa (key alias: `upload`)
+
+### Cách 2: Build trực tiếp trên máy tính
+```bash
+./gradlew :app:assembleDebug
+```
+File APK xuất ra tại: `app/build/outputs/apk/debug/app-debug.apk`
+
+Hoặc mở dự án trong **Android Studio → Build → Build Bundle(s) / APK(s) → Build APK(s)**.
