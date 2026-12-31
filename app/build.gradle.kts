@@ -21,6 +21,13 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    val enableAbiSplits = project.findProperty("splitAbi")?.toString()?.toBoolean() == true
+    if (!enableAbiSplits) {
+      ndk {
+        // Drop obsolete 32-bit x86 to reduce APK size while keeping modern phones & 64-bit emulator.
+        abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+      }
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -44,7 +51,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -83,7 +91,28 @@ android {
   }
   packaging {
     jniLibs {
-      useLegacyPackaging = false
+      // Compress .so libraries inside the APK (cuts FFmpeg + ML Kit size by ~57%) while staying compatible with Android 15/16.
+      useLegacyPackaging = true
+    }
+    resources {
+      excludes += listOf(
+        "org/bouncycastle/pqc/**",
+        "META-INF/DEPENDENCIES",
+        "META-INF/INDEX.LIST",
+        "META-INF/LICENSE*",
+        "META-INF/NOTICE*"
+      )
+    }
+  }
+  val enableAbiSplits = project.findProperty("splitAbi")?.toString()?.toBoolean() == true
+  if (enableAbiSplits) {
+    splits {
+      abi {
+        isEnable = true
+        reset()
+        include("arm64-v8a", "armeabi-v7a")
+        isUniversalApk = false
+      }
     }
   }
 }

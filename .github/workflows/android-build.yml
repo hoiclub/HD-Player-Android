@@ -52,17 +52,17 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Build Compact Per-ABI Debug APKs
+        run: ./gradlew :app:assembleDebug -PsplitAbi=true --stacktrace
 
-      - name: Upload Debug APK
+      - name: Upload Debug APKs (arm64-v8a & armeabi-v7a)
         uses: actions/upload-artifact@v4
         with:
-          name: HD-Player-debug-apk
+          name: HD-Player-debug-apks
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Build Signed Release APK (when secrets configured)
+      - name: Build Signed Compact Release APKs (when secrets configured)
         if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -71,13 +71,13 @@ jobs:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
-          ./gradlew :app:assembleRelease --stacktrace
+          ./gradlew :app:assembleRelease -PsplitAbi=true --stacktrace
           rm -f "$KEYSTORE_PATH"
 
-      - name: Upload Release APK
+      - name: Upload Release APKs
         if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: HD-Player-release-apk
+          name: HD-Player-release-apks
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn

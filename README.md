@@ -39,9 +39,14 @@ Sau khi đẩy code lên GitHub:
 - `KEY_PASSWORD`: mật khẩu khóa (key alias: `upload`)
 
 ### Cách 2: Build trực tiếp trên máy tính
+- Bản gọn nhẹ tách riêng cho từng dòng CPU điện thoại (khuyên dùng `arm64-v8a`):
+```bash
+./gradlew :app:assembleDebug -PsplitAbi=true
+```
+- Bản gộp chung (điện thoại + giả lập 64-bit):
 ```bash
 ./gradlew :app:assembleDebug
 ```
-File APK xuất ra tại: `app/build/outputs/apk/debug/app-debug.apk`
+File APK xuất ra tại: `app/build/outputs/apk/debug/`
 
 Hoặc mở dự án trong **Android Studio → Build → Build Bundle(s) / APK(s) → Build APK(s)**.
