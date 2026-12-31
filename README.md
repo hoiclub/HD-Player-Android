@@ -33,13 +33,10 @@ Sau khi đẩy code lên GitHub:
 2. Chọn lần chạy mới nhất của **Build Android APK**.
 3. Tải file **HD-Player-debug-apks** về và cài đặt file APK phù hợp (`arm64-v8a` cho hầu hết điện thoại hiện nay, hoặc `armeabi-v7a` cho máy 32-bit cũ).
 
-#### Cài đè như bản cập nhật (không cần gỡ bản cũ)
-Android yêu cầu 2 điều kiện để cho phép cài đè bản mới lên bản cũ: **cùng chữ ký (keystore)** và **`versionCode` lớn hơn**.
+#### Cài đè như bản cập nhật (tự động, không cần cấu hình Secrets)
 - Workflow đã tự động tăng `versionCode` (`100 + số lần chạy`) và `versionName` (`1.0.<số lần chạy>`) sau mỗi lần build.
-- Để giữ **cùng 1 chữ ký cố định** cho mọi lần build (bao gồm trùng khớp với bản build từ AI Studio), vào **GitHub Repo → Settings → Secrets and variables → Actions → New repository secret** và thêm:
-  - Name: `DEBUG_KEYSTORE_BASE64`
-  - Value: toàn bộ nội dung file `debug.keystore.base64` trong máy bạn (hoặc tạo 1 file `debug.keystore` duy nhất với `alias=androiddebugkey`, `storepass=android`, `keypass=android` rồi mã hóa base64).
-- *(Lưu ý)*: Nếu bản cũ trên điện thoại trước đó được ký bằng 1 keystore ngẫu nhiên khác, bạn chỉ cần gỡ bản cũ **đúng 1 lần đầu** khi chuyển sang bản dùng `DEBUG_KEYSTORE_BASE64`; từ các bản update sau sẽ cài đè trực tiếp và giữ nguyên dữ liệu.
+- Workflow tự động lưu và dùng lại cùng một `debug.keystore` qua **GitHub Actions cache**, nên bạn không cần nhập Secrets thủ công mà vẫn cài đè các bản cập nhật từ GitHub lên nhau dễ dàng. *(Lưu ý: nếu hơn 7 ngày không có lần build nào, GitHub có thể tự xóa cache cũ; nếu muốn giữ cố định vĩnh viễn không bao giờ hết hạn, tùy chọn nâng cao là dán nội dung chuỗi base64 bên trong file `debug.keystore.base64` vào Secret `DEBUG_KEYSTORE_BASE64`.)*
+- Lần đầu tiên chuyển sang dùng khóa mới trên điện thoại, bạn chỉ cần gỡ bản cũ **1 lần duy nhất**; từ các bản sau sẽ cài đè trực tiếp và giữ nguyên dữ liệu.
 
 *(Tùy chọn build bản Release đã ký)*: Thêm 3 Secrets trong **Settings → Secrets and variables → Actions**:
 - `KEYSTORE_BASE64`: nội dung base64 của file `.jks`
