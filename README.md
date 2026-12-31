@@ -31,7 +31,15 @@ git push -u origin main
 Sau khi đẩy code lên GitHub:
 1. Vào tab **Actions** trên repo GitHub.
 2. Chọn lần chạy mới nhất của **Build Android APK**.
-3. Tải file **HD-Player-debug-apk** về và cài đặt file `app-debug.apk` lên điện thoại Android.
+3. Tải file **HD-Player-debug-apks** về và cài đặt file APK phù hợp (`arm64-v8a` cho hầu hết điện thoại hiện nay, hoặc `armeabi-v7a` cho máy 32-bit cũ).
+
+#### Cài đè như bản cập nhật (không cần gỡ bản cũ)
+Android yêu cầu 2 điều kiện để cho phép cài đè bản mới lên bản cũ: **cùng chữ ký (keystore)** và **`versionCode` lớn hơn**.
+- Workflow đã tự động tăng `versionCode` (`100 + số lần chạy`) và `versionName` (`1.0.<số lần chạy>`) sau mỗi lần build.
+- Để giữ **cùng 1 chữ ký cố định** cho mọi lần build (bao gồm trùng khớp với bản build từ AI Studio), vào **GitHub Repo → Settings → Secrets and variables → Actions → New repository secret** và thêm:
+  - Name: `DEBUG_KEYSTORE_BASE64`
+  - Value: toàn bộ nội dung file `debug.keystore.base64` trong máy bạn (hoặc tạo 1 file `debug.keystore` duy nhất với `alias=androiddebugkey`, `storepass=android`, `keypass=android` rồi mã hóa base64).
+- *(Lưu ý)*: Nếu bản cũ trên điện thoại trước đó được ký bằng 1 keystore ngẫu nhiên khác, bạn chỉ cần gỡ bản cũ **đúng 1 lần đầu** khi chuyển sang bản dùng `DEBUG_KEYSTORE_BASE64`; từ các bản update sau sẽ cài đè trực tiếp và giữ nguyên dữ liệu.
 
 *(Tùy chọn build bản Release đã ký)*: Thêm 3 Secrets trong **Settings → Secrets and variables → Actions**:
 - `KEYSTORE_BASE64`: nội dung base64 của file `.jks`

@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.player.vdkxpm"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = project.findProperty("appVersionCode")?.toString()?.toIntOrNull() ?: 2
+    versionName = project.findProperty("appVersionName")?.toString()?.takeIf { it.isNotBlank() } ?: "1.0.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     val enableAbiSplits = project.findProperty("splitAbi")?.toString()?.toBoolean() == true

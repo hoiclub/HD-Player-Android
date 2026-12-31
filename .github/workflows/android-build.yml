@@ -27,9 +27,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Ensure debug keystore exists
+      - name: Set up persistent debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ ! -f debug.keystore ]; then
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > debug.keystore
+            echo "Loaded persistent debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
+          elif [ ! -f debug.keystore ]; then
+            echo "::warning::DEBUG_KEYSTORE_BASE64 secret is not configured. A temporary keystore is being generated, so this APK cannot be installed over APKs from other runs. Add DEBUG_KEYSTORE_BASE64 in Repo Settings -> Secrets -> Actions to enable in-place updates."
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
@@ -40,6 +46,15 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+
+      - name: Compute update version
+        id: version
+        run: |
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=${VERSION_NAME} (versionCode=${VERSION_CODE})"
 
       - name: Ensure .env exists for Secrets plugin
         run: |
@@ -53,7 +68,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Compact Per-ABI Debug APKs
-        run: ./gradlew :app:assembleDebug -PsplitAbi=true --stacktrace
+        run: ./gradlew :app:assembleDebug -PsplitAbi=true -PappVersionCode="${{ steps.version.outputs.code }}" -PappVersionName="${{ steps.version.outputs.name }}" --stacktrace
 
       - name: Upload Debug APKs (arm64-v8a & armeabi-v7a)
         uses: actions/upload-artifact@v4
@@ -84,8 +99,8 @@ jobs:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
         run: |
           trap 'rm -f "$KEYSTORE_PATH"' EXIT
-          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
-          ./gradlew :app:assembleRelease -PsplitAbi=true --stacktrace
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH"
+          ./gradlew :app:assembleRelease -PsplitAbi=true -PappVersionCode="${{ steps.version.outputs.code }}" -PappVersionName="${{ steps.version.outputs.name }}" --stacktrace
 
       - name: Upload Release APKs
         if: steps.signing.outputs.configured == 'true'
@@ -94,3 +109,7 @@ jobs:
           name: HD-Player-release-apks
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn
+
+      - name: Clean up temporary keystores
+        if: always()
+        run: rm -f debug.keystore my-upload-key.jks
