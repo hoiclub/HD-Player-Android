@@ -128,10 +128,10 @@ jobs:
       - name: Build Compact Per-ABI Debug APKs
         run: ./gradlew :app:assembleDebug -PsplitAbi=true -PappVersionCode="${{ steps.version.outputs.code }}" -PappVersionName="${{ steps.version.outputs.name }}" --stacktrace
 
-      - name: Upload Debug APKs (arm64-v8a & armeabi-v7a)
+      - name: Upload Debug APK (64-bit arm64-v8a)
         uses: actions/upload-artifact@v4
         with:
-          name: HD-Player-debug-apks
+          name: HD-Player-arm64-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 

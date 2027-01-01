@@ -194,7 +194,9 @@ fun SubtitleAndAudioSheet(
     onSeekToCue: (Long) -> Unit,
     onSelectTrack: (MediaTrackInfo) -> Unit,
     onDisableEmbeddedSubs: () -> Unit,
-    onFontSizeChange: (Int) -> Unit
+    onFontSizeChange: (Int) -> Unit,
+    onShowBackgroundChange: (Boolean) -> Unit,
+    onUncensoredLiteralChange: (Boolean) -> Unit
 ) {
     val lang = LocalAppLanguage.current
     ModalBottomSheet(
@@ -657,6 +659,74 @@ fun SubtitleAndAudioSheet(
                                 steps = 15,
                                 colors = playerGlassSliderColors()
                             )
+                            HorizontalDivider(color = PLAYER_SHEET_DIVIDER)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onShowBackgroundChange(!uiState.showSubtitleBackground) }
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(
+                                        text = tr("Nền hộp phụ đề", "Subtitle Background Box"),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = tr(
+                                            "Tắt để bỏ nền đen, chữ nổi trong suốt có bóng",
+                                            "Turn off for transparent text with drop shadow"
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = PLAYER_SHEET_SECONDARY_TEXT
+                                    )
+                                }
+                                Switch(
+                                    checked = uiState.showSubtitleBackground,
+                                    onCheckedChange = onShowBackgroundChange,
+                                    modifier = Modifier.testTag("subtitle_background_switch"),
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                                    )
+                                )
+                            }
+                            HorizontalDivider(color = PLAYER_SHEET_DIVIDER)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onUncensoredLiteralChange(!uiState.uncensoredLiteralTranslation) }
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(
+                                        text = tr("Dịch sát nghĩa (không che 18+)", "Uncensored Literal Translation"),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = tr(
+                                            "Giữ nguyên cả từ lóng, thô tục và thoại phim 18+",
+                                            "Keep raw slang, profanity, and 18+ dialogue faithful"
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = PLAYER_SHEET_SECONDARY_TEXT
+                                    )
+                                }
+                                Switch(
+                                    checked = uiState.uncensoredLiteralTranslation,
+                                    onCheckedChange = onUncensoredLiteralChange,
+                                    modifier = Modifier.testTag("subtitle_uncensored_switch"),
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                                    )
+                                )
+                            }
                         }
                     }
                 }

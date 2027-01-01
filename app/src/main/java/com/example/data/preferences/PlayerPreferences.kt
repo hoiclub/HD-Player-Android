@@ -116,6 +116,8 @@ data class PlayerSettings(
     val translationTargetLanguage: TranslationTargetLanguage = TranslationTargetLanguage.VIETNAMESE,
     val offlineSpeechLanguage: String = "en-US",
     val subtitleFontSizeSp: Int = 18,
+    val showSubtitleBackground: Boolean = true,
+    val uncensoredLiteralTranslation: Boolean = true,
     val autoEnterPip: Boolean = true,
     val allowBackgroundAudio: Boolean = true,
     val rememberPlaybackPosition: Boolean = true
@@ -141,6 +143,8 @@ class PlayerPreferences(private val context: Context) {
         val TRANSLATION_TARGET = stringPreferencesKey("translation_target_lang")
         val OFFLINE_LANG = stringPreferencesKey("offline_speech_lang")
         val SUB_FONT_SIZE = intPreferencesKey("sub_font_size")
+        val SUB_SHOW_BACKGROUND = booleanPreferencesKey("sub_show_background")
+        val SUB_UNCENSORED_LITERAL = booleanPreferencesKey("sub_uncensored_literal")
         val AUTO_PIP = booleanPreferencesKey("auto_pip")
         val ALLOW_BACKGROUND_AUDIO = booleanPreferencesKey("allow_background_audio")
         val REMEMBER_POS = booleanPreferencesKey("remember_pos")
@@ -181,6 +185,8 @@ class PlayerPreferences(private val context: Context) {
             translationTargetLanguage = targetLang,
             offlineSpeechLanguage = prefs[Keys.OFFLINE_LANG] ?: "en-US",
             subtitleFontSizeSp = prefs[Keys.SUB_FONT_SIZE] ?: 18,
+            showSubtitleBackground = prefs[Keys.SUB_SHOW_BACKGROUND] ?: true,
+            uncensoredLiteralTranslation = prefs[Keys.SUB_UNCENSORED_LITERAL] ?: true,
             autoEnterPip = prefs[Keys.AUTO_PIP] ?: true,
             allowBackgroundAudio = prefs[Keys.ALLOW_BACKGROUND_AUDIO] ?: true,
             rememberPlaybackPosition = prefs[Keys.REMEMBER_POS] ?: true
@@ -242,6 +248,14 @@ class PlayerPreferences(private val context: Context) {
 
     suspend fun setSubtitleFontSize(sp: Int) {
         context.playerDataStore.edit { it[Keys.SUB_FONT_SIZE] = sp.coerceIn(12, 30) }
+    }
+
+    suspend fun setShowSubtitleBackground(show: Boolean) {
+        context.playerDataStore.edit { it[Keys.SUB_SHOW_BACKGROUND] = show }
+    }
+
+    suspend fun setUncensoredLiteralTranslation(enabled: Boolean) {
+        context.playerDataStore.edit { it[Keys.SUB_UNCENSORED_LITERAL] = enabled }
     }
 
     suspend fun setAutoEnterPip(enabled: Boolean) {

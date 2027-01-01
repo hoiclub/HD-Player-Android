@@ -33,10 +33,12 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -74,10 +76,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -306,6 +311,30 @@ fun SettingsScreen(
                             onClick = { activeDialog = ActiveSettingsDialog.SUBTITLE_FONT_SIZE }
                         )
                         SettingsRowDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Filled.LayersClear,
+                            iconTint = MaterialTheme.colorScheme.tertiary,
+                            title = tr("Nền hộp phụ đề", "Subtitle Background Box"),
+                            subtitle = tr(
+                                "Tắt để bỏ nền đen, chữ nổi trong suốt có bóng",
+                                "Turn off for transparent text with drop shadow"
+                            ),
+                            checked = settings.showSubtitleBackground,
+                            onCheckedChange = { scope.launch { preferences.setShowSubtitleBackground(it) } }
+                        )
+                        SettingsRowDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Filled.Explicit,
+                            iconTint = MaterialTheme.colorScheme.tertiary,
+                            title = tr("Dịch sát nghĩa (không che 18+)", "Uncensored Literal Translation"),
+                            subtitle = tr(
+                                "Dịch thẳng từ lóng, thô tục và thoại phim 18+",
+                                "Keep raw slang, profanity, and 18+ dialogue faithful"
+                            ),
+                            checked = settings.uncensoredLiteralTranslation,
+                            onCheckedChange = { scope.launch { preferences.setUncensoredLiteralTranslation(it) } }
+                        )
+                        SettingsRowDivider()
                         val offlineBadge = when {
                             downloadState.isDownloading || translationDownloadState.isDownloading ->
                                 tr("Đang tải...", "Downloading...")
@@ -524,21 +553,41 @@ fun SettingsScreen(
                 title = tr("Cỡ chữ phụ đề (${settings.subtitleFontSizeSp}sp)", "Subtitle Font Size (${settings.subtitleFontSizeSp}sp)"),
                 onDismiss = { activeDialog = null }
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.Black.copy(alpha = 0.85f),
-                    modifier = Modifier.fillMaxWidth()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF334155))
+                        .padding(vertical = 18.dp, horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = tr("Mẫu hiển thị phụ đề trên trình phát", "Sample player subtitle preview"),
-                        color = Color.White,
-                        fontSize = settings.subtitleFontSizeSp.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 18.dp)
-                    )
+                    val previewShadow = if (settings.showSubtitleBackground) {
+                        null
+                    } else {
+                        Shadow(
+                            color = Color.Black.copy(alpha = 0.95f),
+                            offset = Offset(0f, 1.5f),
+                            blurRadius = 6f
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (settings.showSubtitleBackground) {
+                            Color.Black.copy(alpha = 0.78f)
+                        } else {
+                            Color.Transparent
+                        }
+                    ) {
+                        Text(
+                            text = tr("Mẫu hiển thị phụ đề trên trình phát", "Sample player subtitle preview"),
+                            color = Color.White,
+                            fontSize = settings.subtitleFontSizeSp.sp,
+                            fontWeight = if (settings.showSubtitleBackground) FontWeight.Medium else FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            style = TextStyle(shadow = previewShadow),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
                 }
                 Slider(
                     value = settings.subtitleFontSizeSp.toFloat(),

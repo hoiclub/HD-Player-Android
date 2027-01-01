@@ -31,7 +31,7 @@ git push -u origin main
 Sau khi đẩy code lên GitHub:
 1. Vào tab **Actions** trên repo GitHub.
 2. Chọn lần chạy mới nhất của **Build Android APK**.
-3. Tải file **HD-Player-debug-apks** về và cài đặt file APK phù hợp (`arm64-v8a` cho hầu hết điện thoại hiện nay, hoặc `armeabi-v7a` cho máy 32-bit cũ).
+3. Tải file **HD-Player-arm64-debug-apk** về và cài đặt file `app-arm64-v8a-debug.apk` (chỉ đóng gói bản 64-bit `arm64-v8a` để giảm dung lượng tải về).
 
 #### Cài đè như bản cập nhật (tự động, không cần cấu hình Secrets)
 - Workflow đã tự động tăng `versionCode` (`100 + số lần chạy`) và `versionName` (`1.0.<số lần chạy>`) sau mỗi lần build.
@@ -44,11 +44,11 @@ Sau khi đẩy code lên GitHub:
 - `KEY_PASSWORD`: mật khẩu khóa (key alias: `upload`)
 
 ### Cách 2: Build trực tiếp trên máy tính
-- Bản gọn nhẹ tách riêng cho từng dòng CPU điện thoại (khuyên dùng `arm64-v8a`):
+- Bản gọn nhẹ 64-bit cho điện thoại (`arm64-v8a`):
 ```bash
 ./gradlew :app:assembleDebug -PsplitAbi=true
 ```
-- Bản gộp chung (điện thoại + giả lập 64-bit):
+- Bản gộp 64-bit (điện thoại `arm64-v8a` + giả lập `x86_64`):
 ```bash
 ./gradlew :app:assembleDebug
 ```

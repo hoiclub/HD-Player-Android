@@ -24,8 +24,8 @@ android {
     val enableAbiSplits = project.findProperty("splitAbi")?.toString()?.toBoolean() == true
     if (!enableAbiSplits) {
       ndk {
-        // Drop obsolete 32-bit x86 to reduce APK size while keeping modern phones & 64-bit emulator.
-        abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        // Package 64-bit only to minimize download size (arm64-v8a for phones, x86_64 for 64-bit emulator).
+        abiFilters += listOf("arm64-v8a", "x86_64")
       }
     }
   }
@@ -110,7 +110,7 @@ android {
       abi {
         isEnable = true
         reset()
-        include("arm64-v8a", "armeabi-v7a")
+        include("arm64-v8a")
         isUniversalApk = false
       }
     }

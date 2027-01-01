@@ -106,8 +106,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.toAndroidRectF
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -115,6 +117,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -692,20 +695,37 @@ fun VideoPlayerScreen(
                         vertical = if (isInPipMode) 10.dp else if (showControls) 120.dp else 28.dp
                     )
             ) {
+                val subShadow = if (uiState.showSubtitleBackground) {
+                    null
+                } else {
+                    Shadow(
+                        color = Color.Black.copy(alpha = 0.95f),
+                        offset = Offset(0f, 1.5f),
+                        blurRadius = 6f
+                    )
+                }
                 Surface(
-                    color = Color.Black.copy(alpha = 0.78f),
+                    color = if (uiState.showSubtitleBackground) {
+                        Color.Black.copy(alpha = 0.78f)
+                    } else {
+                        Color.Transparent
+                    },
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(
+                            horizontal = if (uiState.showSubtitleBackground) 14.dp else 6.dp,
+                            vertical = if (uiState.showSubtitleBackground) 8.dp else 4.dp
+                        ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = displayCue.text,
                             color = Color.White,
                             fontSize = if (isInPipMode) 12.sp else uiState.subtitleFontSizeSp.sp,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center
+                            fontWeight = if (uiState.showSubtitleBackground) FontWeight.Medium else FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            style = TextStyle(shadow = subShadow)
                         )
                         if (!displayCue.translatedText.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
@@ -714,7 +734,8 @@ fun VideoPlayerScreen(
                                 color = Color(0xFF67E8F9),
                                 fontSize = if (isInPipMode) 11.sp else (uiState.subtitleFontSizeSp - 1).sp,
                                 fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                style = TextStyle(shadow = subShadow)
                             )
                         }
                     }
@@ -1392,7 +1413,9 @@ fun VideoPlayerScreen(
             onSeekToCue = { viewModel.seekTo(it) },
             onSelectTrack = { viewModel.selectTrack(it) },
             onDisableEmbeddedSubs = { viewModel.disableEmbeddedSubtitles() },
-            onFontSizeChange = { viewModel.setSubtitleFontSize(it) }
+            onFontSizeChange = { viewModel.setSubtitleFontSize(it) },
+            onShowBackgroundChange = { viewModel.setShowSubtitleBackground(it) },
+            onUncensoredLiteralChange = { viewModel.setUncensoredLiteralTranslation(it) }
         )
     }
 

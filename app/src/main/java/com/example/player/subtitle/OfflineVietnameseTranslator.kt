@@ -210,19 +210,22 @@ class OfflineVietnameseTranslator {
     suspend fun translateToVietnamese(
         text: String,
         sourceLanguageTag: String,
-        allowDownloadIfOnline: Boolean
+        allowDownloadIfOnline: Boolean,
+        uncensoredLiteral: Boolean = true
     ): Result<String> = translate(
         text = text,
         sourceLanguageTag = sourceLanguageTag,
         targetLanguageCode = TranslateLanguage.VIETNAMESE,
-        allowDownloadIfOnline = allowDownloadIfOnline
+        allowDownloadIfOnline = allowDownloadIfOnline,
+        uncensoredLiteral = uncensoredLiteral
     )
 
     suspend fun translate(
         text: String,
         sourceLanguageTag: String,
         targetLanguageCode: String,
-        allowDownloadIfOnline: Boolean
+        allowDownloadIfOnline: Boolean,
+        uncensoredLiteral: Boolean = true
     ): Result<String> {
         val clean = text.trim()
         if (clean.isEmpty()) return Result.success(clean)
@@ -236,7 +239,7 @@ class OfflineVietnameseTranslator {
 
         // Fast-path exact idiom / slang match for crisp conversational Vietnamese
         if (targetLanguageCode == TranslateLanguage.VIETNAMESE) {
-            matchExactIdiomOrSlang(clean)?.let { idiomVi ->
+            matchExactIdiomOrSlang(clean, uncensoredLiteral)?.let { idiomVi ->
                 return Result.success(formatMobileSubtitle(unifyPronouns(idiomVi)))
             }
         }
@@ -256,7 +259,7 @@ class OfflineVietnameseTranslator {
                 }
                 val rawTranslated = translator.translate(clean).awaitResult().trim().ifEmpty { clean }
                 if (targetLanguageCode == TranslateLanguage.VIETNAMESE) {
-                    naturalizeForMobile(rawTranslated, clean)
+                    naturalizeForMobile(rawTranslated, clean, uncensoredLiteral)
                 } else {
                     formatMobileSubtitle(rawTranslated)
                 }
@@ -264,8 +267,16 @@ class OfflineVietnameseTranslator {
         }
     }
 
-    fun naturalizeForMobile(rawTranslated: String, sourceOriginal: String = ""): String {
-        val exactIdiom = if (sourceOriginal.isNotBlank()) matchExactIdiomOrSlang(sourceOriginal) else null
+    fun naturalizeForMobile(
+        rawTranslated: String,
+        sourceOriginal: String = "",
+        uncensoredLiteral: Boolean = true
+    ): String {
+        val exactIdiom = if (sourceOriginal.isNotBlank()) {
+            matchExactIdiomOrSlang(sourceOriginal, uncensoredLiteral)
+        } else {
+            null
+        }
         if (exactIdiom != null) {
             return formatMobileSubtitle(unifyPronouns(exactIdiom))
         }
@@ -278,17 +289,33 @@ class OfflineVietnameseTranslator {
             text = pattern.replace(text, replacement)
         }
 
+        if (uncensoredLiteral) {
+            for ((pattern, replacement) in UNCENSORED_LITERAL_CLEANUP_RULES) {
+                text = pattern.replace(text, replacement)
+            }
+            if (sourceOriginal.isNotBlank()) {
+                for ((sourceRegex, viSoftRegex, replacement) in UNCENSORED_INLINE_ALIGN_RULES) {
+                    if (sourceRegex.containsMatchIn(sourceOriginal)) {
+                        text = viSoftRegex.replace(text, replacement)
+                    }
+                }
+            }
+        }
+
         // Unify pronouns across the video session so subtitles don't jump between tôi/mình/ta or bạn/ngài
         text = unifyPronouns(text)
 
         return formatMobileSubtitle(text)
     }
 
-    private fun matchExactIdiomOrSlang(source: String): String? {
+    private fun matchExactIdiomOrSlang(source: String, uncensoredLiteral: Boolean): String? {
         val normalized = source.lowercase(Locale.ROOT)
             .replace(Regex("[.!?~\"']+"), "")
             .replace(Regex("\\s+"), " ")
             .trim()
+        if (uncensoredLiteral) {
+            UNCENSORED_EXACT_EQUIVALENTS[normalized]?.let { return it }
+        }
         return EXACT_IDIOM_EQUIVALENTS[normalized]
     }
 
@@ -429,19 +456,54 @@ class OfflineVietnameseTranslator {
             "get out of here" to "Thật không đấy!",
             "are you kidding me" to "Đùa tôi à?",
             "what the hell" to "Cái quái gì vậy?",
-            "what the fuck" to "Cái đéo gì vậy?",
-            "holy shit" to "Vãi chưởng!",
-            "oh shit" to "Chết tiệt!",
             "damn it" to "Chết tiệt!",
             "goddamn it" to "Khốn kiếp thật!",
             "shut the hell up" to "Câm mồm ngay!",
+            "screw this" to "Kệ xác nó đi"
+        )
+
+        private val UNCENSORED_EXACT_EQUIVALENTS = mapOf(
+            "what the fuck" to "Cái đéo gì vậy?",
+            "what the fuck is going on" to "Chuyện đéo gì đang xảy ra thế?",
+            "what the fuck are you doing" to "Mày đang làm cái đéo gì thế?",
+            "holy fuck" to "Đéo thể tin nổi!",
+            "holy shit" to "Vãi chưởng!",
+            "oh shit" to "Chết mẹ rồi!",
+            "oh fuck" to "Đệt mẹ!",
+            "fuck" to "Đéo!",
+            "fuck you" to "Địt mẹ mày!",
+            "fuck off" to "Cút mẹ mày đi!",
+            "fuck me" to "Địt em đi!",
+            "fuck that" to "Kệ mẹ nó đi!",
+            "fuck this" to "Mẹ kiếp cái này!",
             "shut the fuck up" to "Câm mẹ mồm đi!",
-            "screw this" to "Kệ xác nó đi",
-            "bullshit" to "Nhảm nhí vãi",
-            "no shit" to "Nói thừa vãi",
-            "son of a bitch" to "Thằng khốn nạn",
-            "asshole" to "Đồ khốn",
-            "bastard" to "Thằng khốn"
+            "are you fucking kidding me" to "Mày đang đùa bố mày à?",
+            "no fucking way" to "Đéo có chuyện đó đâu!",
+            "i dont give a fuck" to "Tao đéo quan tâm!",
+            "i do not give a fuck" to "Tao đéo quan tâm!",
+            "dont fuck with me" to "Đừng có giỡn mặt với tao!",
+            "do not fuck with me" to "Đừng có giỡn mặt với tao!",
+            "get the fuck out" to "Cút mẹ ra ngoài đi!",
+            "get the fuck out of here" to "Cút mẹ khỏi đây ngay!",
+            "bullshit" to "Nhảm nhí vãi!",
+            "no shit" to "Nói thừa vãi!",
+            "piece of shit" to "Đồ rác rưởi!",
+            "motherfucker" to "Thằng chó đẻ!",
+            "son of a bitch" to "Thằng khốn nạn!",
+            "asshole" to "Thằng khốn!",
+            "bastard" to "Thằng khốn!",
+            "bitch please" to "Thôi đi con khốn!",
+            "im so horny" to "Tôi nứng quá rồi",
+            "im horny" to "Tôi đang nứng lắm",
+            "turn me on" to "Làm tôi kích thích quá",
+            "take off your clothes" to "Cởi đồ ra đi",
+            "take your clothes off" to "Cởi quần áo ra đi",
+            "make love to me" to "Làm tình với em đi",
+            "harder" to "Mạnh nữa đi",
+            "dont stop" to "Đừng dừng lại",
+            "do not stop" to "Đừng dừng lại",
+            "im coming" to "Tôi ra đây!",
+            "oh god yes" to "Trời ơi, sướng quá!"
         )
 
         private val LITERAL_CLEANUP_RULES = listOf(
@@ -454,6 +516,62 @@ class OfflineVietnameseTranslator {
             Regex("\\bCảm ơn bạn rất nhiều\\b", RegexOption.IGNORE_CASE) to "Cảm ơn nhiều nhé",
             Regex("\\bXin vui lòng\\b", RegexOption.IGNORE_CASE) to "Hãy",
             Regex("\\s+([,.!?])") to "$1"
+        )
+
+        private fun viPhraseRegex(phrasePattern: String): Regex =
+            Regex("(?<![\\p{L}\\p{N}])(?:$phrasePattern)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+
+        private val UNCENSORED_LITERAL_CLEANUP_RULES = listOf(
+            viPhraseRegex("con trai của (?:một )?con chó cái") to "thằng chó đẻ",
+            viPhraseRegex("một miếng phân") to "đồ rác rưởi",
+            viPhraseRegex("miếng phân") to "đồ rác rưởi",
+            viPhraseRegex("phân bò") to "nhảm nhí vãi",
+            viPhraseRegex("đồ chết tiệt của mẹ") to "thằng chó đẻ",
+            viPhraseRegex("cái lỗ lừa") to "thằng khốn",
+            viPhraseRegex("lỗ đít") to "thằng khốn"
+        )
+
+        private val UNCENSORED_INLINE_ALIGN_RULES = listOf(
+            Triple(
+                Regex("\\bwhat the fuck\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("cái quái gì"),
+                "cái đéo gì"
+            ),
+            Triple(
+                Regex("\\bshut the fuck up\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("im lặng|câm miệng|câm mồm"),
+                "câm mẹ mồm"
+            ),
+            Triple(
+                Regex("\\bfuck off\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("biến đi|cút đi|đi chỗ khác"),
+                "cút mẹ đi"
+            ),
+            Triple(
+                Regex("\\bfuck you\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("chết tiệt|đồ khốn|khốn kiếp"),
+                "địt mẹ mày"
+            ),
+            Triple(
+                Regex("\\bbullshit\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("vớ vẩn|nhảm nhí|bịa đặt"),
+                "nhảm nhí vãi"
+            ),
+            Triple(
+                Regex("\\bmotherfucker\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("đồ khốn|tên khốn|thằng khốn|chết tiệt"),
+                "thằng chó đẻ"
+            ),
+            Triple(
+                Regex("\\bhorny\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("hứng thú|kích thích|sừng sững|thèm muốn"),
+                "nứng"
+            ),
+            Triple(
+                Regex("\\bfucking\\b", RegexOption.IGNORE_CASE),
+                viPhraseRegex("chết tiệt|quái quỷ|đáng nguyền rủa"),
+                "đéo"
+            )
         )
     }
 

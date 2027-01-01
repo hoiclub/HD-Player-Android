@@ -166,6 +166,18 @@ class ExampleRobolectricTest {
     val smoothed = translator.naturalizeForMobile("Tôi nghĩ rằng ngài nên dừng lại.")
     assertTrue(smoothed.contains("Tôi nghĩ"))
     assertTrue(smoothed.contains("bạn"))
+    val inlineUncensored = translator.naturalizeForMobile(
+      "Này, cái quái gì đang xảy ra thế?",
+      "Hey, what the fuck is happening?",
+      uncensoredLiteral = true
+    )
+    assertTrue(inlineUncensored.contains("cái đéo gì", ignoreCase = true))
+    val tonedDown = translator.naturalizeForMobile(
+      "Cái quái gì thế",
+      "What the fuck!",
+      uncensoredLiteral = false
+    )
+    assertEquals("Cái quái gì thế", tonedDown)
   }
 
   @Test

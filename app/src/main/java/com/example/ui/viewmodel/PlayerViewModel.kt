@@ -163,6 +163,8 @@ data class PlayerUiState(
     val embeddedAudioTracks: List<MediaTrackInfo> = emptyList(),
     val embeddedSubtitleTracks: List<MediaTrackInfo> = emptyList(),
     val subtitleFontSizeSp: Int = 18,
+    val showSubtitleBackground: Boolean = true,
+    val uncensoredLiteralTranslation: Boolean = true,
     val autoEnterPip: Boolean = true,
     val isCurrentAudio: Boolean = false,
     val allowBackgroundAudio: Boolean = true,
@@ -605,6 +607,8 @@ class PlayerViewModel(
                         translationTargetLanguage = prefs.translationTargetLanguage,
                         offlineSpeechLanguage = prefs.offlineSpeechLanguage,
                         subtitleFontSizeSp = prefs.subtitleFontSizeSp,
+                        showSubtitleBackground = prefs.showSubtitleBackground,
+                        uncensoredLiteralTranslation = prefs.uncensoredLiteralTranslation,
                         autoEnterPip = prefs.autoEnterPip,
                         allowBackgroundAudio = prefs.allowBackgroundAudio,
                         videoEnhancePreset = prefs.videoEnhancePreset,
@@ -1515,7 +1519,8 @@ class PlayerViewModel(
             text = cue.text,
             sourceLanguageTag = sourceLanguageTag,
             targetLanguageCode = targetLanguage.mlKitCode,
-            allowDownloadIfOnline = isOnline
+            allowDownloadIfOnline = isOnline,
+            uncensoredLiteral = _uiState.value.uncensoredLiteralTranslation
         )
 
         return translated.fold(
@@ -1594,6 +1599,18 @@ class PlayerViewModel(
         }
     }
 
+    fun setShowSubtitleBackground(show: Boolean) {
+        viewModelScope.launch {
+            preferences.setShowSubtitleBackground(show)
+        }
+    }
+
+    fun setUncensoredLiteralTranslation(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setUncensoredLiteralTranslation(enabled)
+        }
+    }
+
     fun selectTrack(track: MediaTrackInfo) {
         val params = exoPlayer.trackSelectionParameters
             .buildUpon()
@@ -1654,7 +1671,8 @@ class PlayerViewModel(
                             text = cue.text,
                             sourceLanguageTag = sourceTag,
                             targetLanguageCode = targetLanguage.mlKitCode,
-                            allowDownloadIfOnline = isOnline
+                            allowDownloadIfOnline = isOnline,
+                            uncensoredLiteral = _uiState.value.uncensoredLiteralTranslation
                         ).getOrThrow()
                         val updatedCue = when (mode) {
                             LiveSubtitleMode.BILINGUAL -> cue.copy(
