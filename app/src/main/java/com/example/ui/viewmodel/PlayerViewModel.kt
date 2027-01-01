@@ -124,7 +124,7 @@ data class PlayerUiState(
     val durationMs: Long = 0L,
     val playbackSpeed: Float = 1.0f,
     val isSpeedBoostActive: Boolean = false,
-    val resizeOption: VideoResizeOption = VideoResizeOption.FIT,
+    val resizeOption: VideoResizeOption = VideoResizeOption.STRETCH,
     val flipHorizontal: Boolean = false,
     val flipVertical: Boolean = false,
     val videoZoomScale: Float = 1f,
@@ -164,7 +164,7 @@ data class PlayerUiState(
     val embeddedSubtitleTracks: List<MediaTrackInfo> = emptyList(),
     val subtitleFontSizeSp: Int = 18,
     val showSubtitleBackground: Boolean = true,
-    val uncensoredLiteralTranslation: Boolean = true,
+    val subtitleDelayMs: Int = 0,
     val autoEnterPip: Boolean = true,
     val isCurrentAudio: Boolean = false,
     val allowBackgroundAudio: Boolean = true,
@@ -608,7 +608,7 @@ class PlayerViewModel(
                         offlineSpeechLanguage = prefs.offlineSpeechLanguage,
                         subtitleFontSizeSp = prefs.subtitleFontSizeSp,
                         showSubtitleBackground = prefs.showSubtitleBackground,
-                        uncensoredLiteralTranslation = prefs.uncensoredLiteralTranslation,
+                        subtitleDelayMs = prefs.subtitleDelayMs,
                         autoEnterPip = prefs.autoEnterPip,
                         allowBackgroundAudio = prefs.allowBackgroundAudio,
                         videoEnhancePreset = prefs.videoEnhancePreset,
@@ -639,9 +639,10 @@ class PlayerViewModel(
                         exoPlayer.seekTo(pointA)
                     }
 
-                    val activeExternal = state.externalSubtitles.firstOrNull { pos in it.startMs..it.endMs }
+                    val subPos = (pos - state.subtitleDelayMs).coerceAtLeast(0L)
+                    val activeExternal = state.externalSubtitles.firstOrNull { subPos in it.startMs..it.endMs }
                     val activeLive = if (state.isLiveAiEnabled || state.showCachedSubtitles) {
-                        state.liveTranscriptCues.lastOrNull { pos in (it.startMs - 400L)..(it.endMs + 2800L) }
+                        state.liveTranscriptCues.lastOrNull { subPos in (it.startMs - 400L)..(it.endMs + 2800L) }
                     } else null
 
                     _uiState.update {
@@ -1520,7 +1521,7 @@ class PlayerViewModel(
             sourceLanguageTag = sourceLanguageTag,
             targetLanguageCode = targetLanguage.mlKitCode,
             allowDownloadIfOnline = isOnline,
-            uncensoredLiteral = _uiState.value.uncensoredLiteralTranslation
+            uncensoredLiteral = true
         )
 
         return translated.fold(
@@ -1605,9 +1606,20 @@ class PlayerViewModel(
         }
     }
 
-    fun setUncensoredLiteralTranslation(enabled: Boolean) {
+    fun setSubtitleDelayMs(delayMs: Int) {
+        val clamped = delayMs.coerceIn(-15_000, 15_000)
+        _uiState.update { state ->
+            val subPos = (state.currentPositionMs - clamped).coerceAtLeast(0L)
+            state.copy(
+                subtitleDelayMs = clamped,
+                activeExternalCue = state.externalSubtitles.firstOrNull { subPos in it.startMs..it.endMs },
+                activeLiveCue = if (state.isLiveAiEnabled || state.showCachedSubtitles) {
+                    state.liveTranscriptCues.lastOrNull { subPos in (it.startMs - 400L)..(it.endMs + 2800L) }
+                } else null
+            )
+        }
         viewModelScope.launch {
-            preferences.setUncensoredLiteralTranslation(enabled)
+            preferences.setSubtitleDelayMs(clamped)
         }
     }
 
@@ -1672,7 +1684,7 @@ class PlayerViewModel(
                             sourceLanguageTag = sourceTag,
                             targetLanguageCode = targetLanguage.mlKitCode,
                             allowDownloadIfOnline = isOnline,
-                            uncensoredLiteral = _uiState.value.uncensoredLiteralTranslation
+                            uncensoredLiteral = true
                         ).getOrThrow()
                         val updatedCue = when (mode) {
                             LiveSubtitleMode.BILINGUAL -> cue.copy(

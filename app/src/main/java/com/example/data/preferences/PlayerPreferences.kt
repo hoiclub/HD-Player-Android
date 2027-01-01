@@ -74,10 +74,19 @@ enum class LiveSubtitleMode(
 
 enum class VideoResizeOption(val labelVi: String, val labelEn: String) {
     FIT("Vừa màn hình", "Fit Screen"),
-    STRETCH("Kéo giãn vừa khít", "Stretch to Fill"),
+    STRETCH("Kéo dãn", "Stretch"),
     ORIGINAL("Nguyên gốc", "Original");
 
     fun label(lang: AppLanguage): String = if (lang == AppLanguage.EN) labelEn else labelVi
+}
+
+fun formatSubtitleDelay(delayMs: Int): String {
+    val seconds = delayMs / 1000f
+    return when {
+        delayMs > 0 -> String.format(java.util.Locale.US, "+%.1fs", seconds)
+        delayMs < 0 -> String.format(java.util.Locale.US, "%.1fs", seconds)
+        else -> "0.0s"
+    }
 }
 
 enum class ScreenOrientationOption(val labelVi: String, val labelEn: String) {
@@ -107,7 +116,7 @@ data class PlayerSettings(
     val appLanguage: AppLanguage = AppLanguage.VI,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val defaultSpeed: Float = 1.0f,
-    val defaultResize: VideoResizeOption = VideoResizeOption.FIT,
+    val defaultResize: VideoResizeOption = VideoResizeOption.STRETCH,
     val defaultOrientation: ScreenOrientationOption = ScreenOrientationOption.LANDSCAPE,
     val videoEnhancePreset: VideoEnhancePreset = VideoEnhancePreset.OFF,
     val videoSharpness: Float = 0f,
@@ -117,7 +126,7 @@ data class PlayerSettings(
     val offlineSpeechLanguage: String = "en-US",
     val subtitleFontSizeSp: Int = 18,
     val showSubtitleBackground: Boolean = true,
-    val uncensoredLiteralTranslation: Boolean = true,
+    val subtitleDelayMs: Int = 0,
     val autoEnterPip: Boolean = true,
     val allowBackgroundAudio: Boolean = true,
     val rememberPlaybackPosition: Boolean = true
@@ -144,7 +153,7 @@ class PlayerPreferences(private val context: Context) {
         val OFFLINE_LANG = stringPreferencesKey("offline_speech_lang")
         val SUB_FONT_SIZE = intPreferencesKey("sub_font_size")
         val SUB_SHOW_BACKGROUND = booleanPreferencesKey("sub_show_background")
-        val SUB_UNCENSORED_LITERAL = booleanPreferencesKey("sub_uncensored_literal")
+        val SUB_DELAY_MS = intPreferencesKey("sub_delay_ms")
         val AUTO_PIP = booleanPreferencesKey("auto_pip")
         val ALLOW_BACKGROUND_AUDIO = booleanPreferencesKey("allow_background_audio")
         val REMEMBER_POS = booleanPreferencesKey("remember_pos")
@@ -173,7 +182,7 @@ class PlayerPreferences(private val context: Context) {
                 "FIT" -> VideoResizeOption.FIT
                 "STRETCH", "FILL" -> VideoResizeOption.STRETCH
                 "ORIGINAL" -> VideoResizeOption.ORIGINAL
-                else -> VideoResizeOption.FIT
+                else -> VideoResizeOption.STRETCH
             },
             defaultOrientation = prefs[Keys.DEFAULT_ORIENTATION]?.let {
                 runCatching { ScreenOrientationOption.valueOf(it) }.getOrNull()
@@ -186,7 +195,7 @@ class PlayerPreferences(private val context: Context) {
             offlineSpeechLanguage = prefs[Keys.OFFLINE_LANG] ?: "en-US",
             subtitleFontSizeSp = prefs[Keys.SUB_FONT_SIZE] ?: 18,
             showSubtitleBackground = prefs[Keys.SUB_SHOW_BACKGROUND] ?: true,
-            uncensoredLiteralTranslation = prefs[Keys.SUB_UNCENSORED_LITERAL] ?: true,
+            subtitleDelayMs = (prefs[Keys.SUB_DELAY_MS] ?: 0).coerceIn(-15_000, 15_000),
             autoEnterPip = prefs[Keys.AUTO_PIP] ?: true,
             allowBackgroundAudio = prefs[Keys.ALLOW_BACKGROUND_AUDIO] ?: true,
             rememberPlaybackPosition = prefs[Keys.REMEMBER_POS] ?: true
@@ -254,8 +263,8 @@ class PlayerPreferences(private val context: Context) {
         context.playerDataStore.edit { it[Keys.SUB_SHOW_BACKGROUND] = show }
     }
 
-    suspend fun setUncensoredLiteralTranslation(enabled: Boolean) {
-        context.playerDataStore.edit { it[Keys.SUB_UNCENSORED_LITERAL] = enabled }
+    suspend fun setSubtitleDelayMs(delayMs: Int) {
+        context.playerDataStore.edit { it[Keys.SUB_DELAY_MS] = delayMs.coerceIn(-15_000, 15_000) }
     }
 
     suspend fun setAutoEnterPip(enabled: Boolean) {

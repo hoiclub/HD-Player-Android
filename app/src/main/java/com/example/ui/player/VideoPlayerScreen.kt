@@ -1289,7 +1289,7 @@ fun VideoPlayerScreen(
                                             BottomRightUtilityControlsRow(
                                                 isAudioMode = uiState.isCurrentAudio,
                                                 isOptionsOpen = showOptionsSheet,
-                                                isResizeActive = uiState.resizeOption != VideoResizeOption.FIT,
+                                                isResizeActive = uiState.resizeOption != VideoResizeOption.STRETCH,
                                                 isFlipActive = uiState.flipHorizontal || uiState.flipVertical,
                                                 onCycleResize = onCycleResizeWithBadge,
                                                 onToggleFlip = { viewModel.toggleFlipHorizontal() },
@@ -1341,7 +1341,7 @@ fun VideoPlayerScreen(
                                                 BottomRightUtilityControlsRow(
                                                     isAudioMode = uiState.isCurrentAudio,
                                                     isOptionsOpen = showOptionsSheet,
-                                                    isResizeActive = uiState.resizeOption != VideoResizeOption.FIT,
+                                                    isResizeActive = uiState.resizeOption != VideoResizeOption.STRETCH,
                                                     isFlipActive = uiState.flipHorizontal || uiState.flipVertical,
                                                     onCycleResize = onCycleResizeWithBadge,
                                                     onToggleFlip = { viewModel.toggleFlipHorizontal() },
@@ -1415,7 +1415,7 @@ fun VideoPlayerScreen(
             onDisableEmbeddedSubs = { viewModel.disableEmbeddedSubtitles() },
             onFontSizeChange = { viewModel.setSubtitleFontSize(it) },
             onShowBackgroundChange = { viewModel.setShowSubtitleBackground(it) },
-            onUncensoredLiteralChange = { viewModel.setUncensoredLiteralTranslation(it) }
+            onSubtitleDelayChange = { viewModel.setSubtitleDelayMs(it) }
         )
     }
 

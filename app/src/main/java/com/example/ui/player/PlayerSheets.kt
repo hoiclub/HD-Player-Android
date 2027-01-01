@@ -98,6 +98,7 @@ import com.example.data.preferences.ScreenOrientationOption
 import com.example.data.preferences.TranslationTargetLanguage
 import com.example.data.preferences.VideoEnhancePreset
 import com.example.data.preferences.VideoResizeOption
+import com.example.data.preferences.formatSubtitleDelay
 import com.example.ui.components.VideoThumbnailBox
 import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.i18n.tr
@@ -196,7 +197,7 @@ fun SubtitleAndAudioSheet(
     onDisableEmbeddedSubs: () -> Unit,
     onFontSizeChange: (Int) -> Unit,
     onShowBackgroundChange: (Boolean) -> Unit,
-    onUncensoredLiteralChange: (Boolean) -> Unit
+    onSubtitleDelayChange: (Int) -> Unit
 ) {
     val lang = LocalAppLanguage.current
     ModalBottomSheet(
@@ -694,38 +695,75 @@ fun SubtitleAndAudioSheet(
                                 )
                             }
                             HorizontalDivider(color = PLAYER_SHEET_DIVIDER)
+                            val delayText = formatSubtitleDelay(uiState.subtitleDelayMs)
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onUncensoredLiteralChange(!uiState.uncensoredLiteralTranslation) }
-                                    .padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                    Text(
-                                        text = tr("Dịch sát nghĩa (không che 18+)", "Uncensored Literal Translation"),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        text = tr(
-                                            "Giữ nguyên cả từ lóng, thô tục và thoại phim 18+",
-                                            "Keep raw slang, profanity, and 18+ dialogue faithful"
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = PLAYER_SHEET_SECONDARY_TEXT
-                                    )
-                                }
-                                Switch(
-                                    checked = uiState.uncensoredLiteralTranslation,
-                                    onCheckedChange = onUncensoredLiteralChange,
-                                    modifier = Modifier.testTag("subtitle_uncensored_switch"),
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = MaterialTheme.colorScheme.primary
-                                    )
+                                Text(
+                                    text = tr("Độ trễ phụ đề", "Subtitle Delay"),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color.White
                                 )
+                                Text(
+                                    text = delayText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (uiState.subtitleDelayMs == 0) {
+                                        PLAYER_SHEET_SECONDARY_TEXT
+                                    } else {
+                                        Color(0xFF67E8F9)
+                                    }
+                                )
+                            }
+                            Text(
+                                text = tr(
+                                    "Âm (-) để hiện sớm hơn, dương (+) để hiện trễ hơn",
+                                    "Negative (-) shows earlier, positive (+) shows later"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PLAYER_SHEET_SECONDARY_TEXT
+                            )
+                            Slider(
+                                value = uiState.subtitleDelayMs.toFloat().coerceIn(-10_000f, 10_000f),
+                                onValueChange = { onSubtitleDelayChange(((it / 100f).roundToInt()) * 100) },
+                                valueRange = -10_000f..10_000f,
+                                colors = playerGlassSliderColors()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    -500 to "-0.5s",
+                                    -100 to "-0.1s",
+                                    0 to "0s",
+                                    100 to "+0.1s",
+                                    500 to "+0.5s"
+                                ).forEach { (delta, label) ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            val next = if (delta == 0) 0 else uiState.subtitleDelayMs + delta
+                                            onSubtitleDelayChange(next)
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = if (delta == 0 && uiState.subtitleDelayMs == 0) {
+                                                Color(0xFF67E8F9)
+                                            } else {
+                                                Color.White
+                                            }
+                                        ),
+                                        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.3f)),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("sub_delay_btn_${delta}")
+                                    ) {
+                                        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                }
                             }
                         }
                     }

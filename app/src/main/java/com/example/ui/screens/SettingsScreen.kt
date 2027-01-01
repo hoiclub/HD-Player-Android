@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -46,6 +45,7 @@ import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -98,6 +98,7 @@ import com.example.data.preferences.ThemeMode
 import com.example.data.preferences.TranslationTargetLanguage
 import com.example.data.preferences.VideoEnhancePreset
 import com.example.data.preferences.VideoResizeOption
+import com.example.data.preferences.formatSubtitleDelay
 import com.example.player.subtitle.ModelDownloadState
 import com.example.player.subtitle.OfflineLanguageStatus
 import com.example.player.subtitle.OfflineSpeechSubtitleEngine
@@ -126,6 +127,7 @@ private enum class ActiveSettingsDialog {
     ENHANCE,
     SUBTITLE_MODE,
     SUBTITLE_FONT_SIZE,
+    SUBTITLE_DELAY,
     OFFLINE_PACKS
 }
 
@@ -323,16 +325,13 @@ fun SettingsScreen(
                             onCheckedChange = { scope.launch { preferences.setShowSubtitleBackground(it) } }
                         )
                         SettingsRowDivider()
-                        SettingsSwitchRow(
-                            icon = Icons.Filled.Explicit,
+                        SettingsActionRow(
+                            icon = Icons.Filled.Timer,
                             iconTint = MaterialTheme.colorScheme.tertiary,
-                            title = tr("Dịch sát nghĩa (không che 18+)", "Uncensored Literal Translation"),
-                            subtitle = tr(
-                                "Dịch thẳng từ lóng, thô tục và thoại phim 18+",
-                                "Keep raw slang, profanity, and 18+ dialogue faithful"
-                            ),
-                            checked = settings.uncensoredLiteralTranslation,
-                            onCheckedChange = { scope.launch { preferences.setUncensoredLiteralTranslation(it) } }
+                            title = tr("Độ trễ phụ đề", "Subtitle Delay"),
+                            subtitle = formatSubtitleDelay(settings.subtitleDelayMs),
+                            testTag = "settings_row_sub_delay",
+                            onClick = { activeDialog = ActiveSettingsDialog.SUBTITLE_DELAY }
                         )
                         SettingsRowDivider()
                         val offlineBadge = when {
@@ -597,6 +596,56 @@ fun SettingsScreen(
                     valueRange = 12f..28f,
                     steps = 15
                 )
+            }
+        }
+
+        ActiveSettingsDialog.SUBTITLE_DELAY -> {
+            val delayFormatted = formatSubtitleDelay(settings.subtitleDelayMs)
+            SettingsOptionSheet(
+                title = tr("Độ trễ phụ đề ($delayFormatted)", "Subtitle Delay ($delayFormatted)"),
+                onDismiss = { activeDialog = null }
+            ) {
+                Text(
+                    text = tr(
+                        "Chỉnh âm (-) để phụ đề hiện sớm hơn, dương (+) để hiện trễ hơn.",
+                        "Use negative (-) to show subtitles earlier, positive (+) to show later."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = settings.subtitleDelayMs.toFloat().coerceIn(-10_000f, 10_000f),
+                    onValueChange = { value ->
+                        val snapped = ((value / 100f).roundToInt()) * 100
+                        scope.launch { preferences.setSubtitleDelayMs(snapped) }
+                    },
+                    valueRange = -10_000f..10_000f
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        -500 to "-0.5s",
+                        -100 to "-0.1s",
+                        0 to "0s",
+                        100 to "+0.1s",
+                        500 to "+0.5s"
+                    ).forEach { (delta, label) ->
+                        OutlinedButton(
+                            onClick = {
+                                val next = if (delta == 0) 0 else settings.subtitleDelayMs + delta
+                                scope.launch { preferences.setSubtitleDelayMs(next) }
+                            },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
 
